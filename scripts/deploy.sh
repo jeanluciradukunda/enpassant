@@ -21,8 +21,10 @@ for tool in git pnpm wrangler curl; do
   command -v "$tool" >/dev/null || { echo "deploy: $tool is not installed" >&2; exit 2; }
 done
 REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+SHA="$(git -C "$REPO" ls-remote origin refs/heads/main | cut -f1)"
+[[ $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "deploy: could not read main from origin" >&2; exit 3; }
 git -C "$REPO" fetch --quiet origin main
-SHA="$(git -C "$REPO" rev-parse FETCH_HEAD)"
+git -C "$REPO" cat-file -e "$SHA^{commit}" || { echo "deploy: main moved while fetching; run again" >&2; exit 3; }
 WORK="$(mktemp -d)"
 trap 'git -C "$REPO" worktree remove --force "$WORK/src" >/dev/null 2>&1 || true; rm -rf "$WORK"' EXIT
 git -C "$REPO" worktree add --quiet --detach "$WORK/src" "$SHA"
