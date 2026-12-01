@@ -78,6 +78,6 @@ Use a machine with Georgia and Arial installed, then visually check the export b
 
 `pnpm build` produces `dist/`, including the local engine. Serve it with an SPA fallback so `/paper` resolves to `index.html`. Deploy at the origin root; subpath hosting has not been validated. Serve `.wasm` as `application/wasm` and allow same-origin workers. The single-thread engine does not need cross-origin-isolation headers.
 
-There is no production deployment or backend configured in this repo. Public imports depend on the providers’ browser-accessible APIs; downloaded PGN files remain the fallback. The app stores the last imported PGN in localStorage and analysis in IndexedDB, without telemetry.
+The live site is a Cloudflare Pages project fed by direct upload, not by a Git connection, so a merge to `main` does not publish itself. `scripts/deploy.sh` builds `origin/main` in a throwaway checkout, uploads it and checks that the live site serves the new build; `scripts/deploy.sh --dry-run` builds and compares without uploading. There is no backend. Public imports depend on the providers’ browser-accessible APIs; downloaded PGN files remain the fallback. The app stores the last imported PGN in localStorage and analysis in IndexedDB, without telemetry.
 
 See [the dated audit](audit-2026-09-07.md) for the remaining accessibility, browser and scale work.
