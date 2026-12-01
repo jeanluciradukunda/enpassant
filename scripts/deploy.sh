@@ -40,7 +40,11 @@ BUILT="$(entry <dist/index.html)"
 [[ -n $BUILT ]] || { echo "deploy: the build has no index script; not deploying" >&2; exit 3; }
 LIVE="$(live_entry)"
 echo "deploy: built $BUILT; live now ${LIVE:-unknown}"
-[[ $BUILT != "$LIVE" ]] || echo "deploy: the live site already serves this script; uploading anyway, since other files may differ"
+same=0
+if [[ $BUILT == "$LIVE" ]]; then
+  same=1
+  echo "deploy: the live site already serves this script; uploading anyway, since other files may differ"
+fi
 if [[ $dry == 1 ]]; then echo "deploy: dry run, would deploy $(du -sh dist | cut -f1) to Pages project '$PROJECT'"; exit 0; fi
 if wrangler whoami 2>&1 | grep -qi "not authenticated"; then wrangler login; fi
 wrangler pages project list 2>/dev/null | grep -qw "$PROJECT" || {
@@ -50,6 +54,10 @@ wrangler pages project list 2>/dev/null | grep -qw "$PROJECT" || {
   exit 4
 }
 wrangler pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$SHA" --commit-dirty=true
+if [[ $same == 1 ]]; then
+  echo "deploy: uploaded ${SHA:0:7}. The entry script did not change, so this check cannot tell the old deployment from the new one: confirm in the Pages dashboard"
+  exit 0
+fi
 for _ in $(seq 1 20); do
   LIVE="$(live_entry)"
   if [[ $LIVE == "$BUILT" ]]; then echo "deploy: live at $URL (${SHA:0:7})"; exit 0; fi
