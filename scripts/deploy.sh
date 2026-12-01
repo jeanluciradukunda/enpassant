@@ -2,6 +2,7 @@
 # Deploy origin/main to Cloudflare Pages: one command.
 #   scripts/deploy.sh             build main as it is on origin, in a throwaway checkout, deploy it, check the live site
 #   scripts/deploy.sh --dry-run   build and say what would be deployed; nothing leaves this machine
+# Exit 0 means the live site was seen serving the new build; 6 means uploaded but not verifiable from here.
 # Signs in to Cloudflare first if wrangler is not signed in (a browser window; yours to approve).
 # ENPASSANT_PAGES_PROJECT names the Pages project (default: enpassant); ENPASSANT_URL the live address.
 set -euo pipefail
@@ -57,8 +58,8 @@ wrangler pages project list 2>/dev/null | grep -qw "$PROJECT" || {
 }
 wrangler pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$SHA" --commit-dirty=true
 if [[ $same == 1 ]]; then
-  echo "deploy: uploaded ${SHA:0:7}. The live entry script was the same or unreadable before the upload, so this check cannot tell the old deployment from the new one: confirm in the Pages dashboard"
-  exit 0
+  echo "deploy: uploaded ${SHA:0:7}. The live entry script was the same or unreadable before the upload, so this check cannot tell the old deployment from the new one: confirm in the Pages dashboard" >&2
+  exit 6
 fi
 for _ in $(seq 1 20); do
   LIVE="$(live_entry)"
